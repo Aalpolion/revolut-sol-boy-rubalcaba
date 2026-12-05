@@ -1,0 +1,53 @@
+[project]
+name = "revolut-bot"
+version = "0.1.0"
+description = "Revolut X Trading Bot with trend‑following strategy"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{name = "Alpas", email = "alpas@example.com"}]
+license = {text = "MIT"}
+keywords = ["revolut", "trading", "crypto", "bot"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "requests",
+    "pandas",
+    "numpy",
+    "cryptography",
+    "python-dotenv",
+    "pynacl",
+    "flask",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "mypy",
+    "ruff",
+    "tenacity",
+    "types-requests",
+]
+
+[tool.ruff]
+line-length = 120
+select = ["E", "F", "W", "C90"]
+ignore = []
+fixable = ["ALL"]
+unfixable = []
+exclude = ["__pycache__", "*.pyc", "build", "dist"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_return_any = true
+show_error_codes = true
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"

@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+
+# Build artifacts
+.dist/
+build/
+.eggs/
+
+# Environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# Caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets folder (private keys, env, etc.)
+.secrets/
+*.pem
+.env
+
+# Logs
+trading_log.txt
+
+# Lock file
+bot.lock
+
+# State files (mutable runtime state)
+state*.json

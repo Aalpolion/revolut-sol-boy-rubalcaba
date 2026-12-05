@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="refresh" content="60">
+  <title>Revolut Bot — Live Dashboard</title>
+  <meta name="description" content="Live trading bot dashboard for SOL/USD trend-following strategy.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* ── Design tokens ───────────────────────────────────────── */
+    :root {
+      --bg:           #0d0f14;
+      --surface:      #13161d;
+      --surface2:     #1a1e28;
+      --border:       #252936;
+      --text:         #e2e8f0;
+      --muted:        #6b7280;
+      --green:        #22c55e;
+      --green-dim:    #166534;
+      --red:          #ef4444;
+      --red-dim:      #7f1d1d;
+      --amber:        #f59e0b;
+      --purple:       #a78bfa;
+      --cyan:         #22d3ee;
+      --blue:         #3b82f6;
+      --radius:       14px;
+      --shadow:       0 4px 24px rgba(0,0,0,.55);
+    }
+
+    /* ── Reset / Base ────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ──────────────────────────────────────────────── */
+    .wrapper {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 18px 48px;
+    }
+
+    /* ── Header ──────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-icon {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, #6366f1, #a78bfa);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -.3px;
+    }
+    h1 span { color: var(--purple); }
+    .refresh-badge {
+      font-size: .72rem;
+      color: var(--muted);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 12px;
+      white-space: nowrap;
+    }
+    .refresh-badge b { color: var(--cyan); }
+
+    /* ── Cards grid ──────────────────────────────────────────── */
+    .grid-top {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 20px;
+      box-shadow: var(--shadow);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(0,0,0,.65);
+    }
+
+    .card-label {
+      font-size: .72rem;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    /* ── Balance card ────────────────────────────────────────── */
+    .balance-value {
+      font-size: 2.6rem;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -1.5px;
+    }
+    .balance-value.up   { color: var(--green); }
+    .balance-value.down { color: var(--red); }
+
+    .balance-sub {
+      margin-top: 8px;
+      font-size: .82rem;
+      color: var(--muted);
+    }
+    .delta {
+      display: inline-block;
+      font-weight: 600;
+      font-size: .82rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .delta.up   { background: var(--green-dim); color: var(--green); }
+    .delta.down { background: var(--red-dim);   color: var(--red); }
+
+    /* ── Info cards ──────────────────────────────────────────── */
+    .info-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -.5px;
+    }
+    .info-sub {
+      font-size: .78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .pair-badge {
+      display: inline-block;
+      background: linear-gradient(90deg, #6366f1, #a78bfa);
+      color: #fff;
+      font-weight: 700;
+      font-size: .9rem;
+      padding: 4px 14px;
+      border-radius: 8px;
+      letter-spacing: .5px;
+    }
+
+    /* ── Action badge ────────────────────────────────────────── */
+    .action-badge {
+      display: inline-block;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      padding: 6px 18px;
+      border-radius: 10px;
+    }
+    .action-badge.BUY  { background: var(--green-dim); color: var(--green); }
+    .action-badge.SELL { background: var(--red-dim);   color: var(--red); }
+    .action-badge.HOLD { background: #1e2a3a; color: var(--cyan); }
+
+    /* ── Holdings strip ──────────────────────────────────────── */
+    .holdings-strip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+    .hstrip-label {
+      font-size: .72rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .hstrip-val {
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    /* ── Generic full-width card ─────────────────────────────── */
+    .card-full {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .card-full-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px 14px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .card-full-header h2 {
+      font-size: .9rem;
+      font-weight: 700;
+      letter-spacing: -.2px;
+      color: var(--purple);
+    }
+    .count-badge {
+      font-size: .72rem;
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2px 10px;
+    }
+
+    /* ── LIVE badge ──────────────────────────────────────────── */
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--green);
+      background: var(--green-dim);
+      border: 1px solid var(--green);
+      border-radius: 20px;
+      padding: 2px 10px;
+    }
+    .live-badge-dot {
+      width: 6px; height: 6px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    /* ── Tables ──────────────────────────────────────────────── */
+    .table-scroll { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .84rem;
+    }
+    thead th {
+      background: var(--surface2);
+      padding: 11px 16px;
+      text-align: left;
+      font-size: .68rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background .15s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface2); }
+    tbody td {
+      padding: 12px 16px;
+      white-space: nowrap;
+    }
+
+    .pill {
+      display: inline-block;
+      font-weight: 700;
+      font-size: .72rem;
+      padding: 3px 9px;
+      border-radius: 6px;
+      letter-spacing: .8px;
+    }
+    .pill.BUY  { background: var(--green-dim); color: var(--green); }
+    .pill.SELL { background: var(--red-dim);   color: var(--red); }
+
+    .profit-pos { color: var(--green); font-weight: 600; }
+    .profit-neg { color: var(--red);   font-weight: 600; }
+
+    /* portfolio table specifics */
+    .ccy-pill {
+      display: inline-block;
+      font-weight: 700;
+      font-size: .8rem;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: var(--surface2);
+      color: var(--cyan);
+      border: 1px solid var(--border);
+      letter-spacing: .5px;
+    }
+    #portfolio-loading {
+      padding: 28px 22px;
+      color: var(--muted);
+      font-size: .84rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid var(--border);
+      border-top-color: var(--purple);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #portfolio-error {
+      display: none;
+      padding: 20px 22px;
+      color: var(--muted);
+      font-size: .82rem;
+    }
+    #portfolio-error span {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: inline-block;
+    }
+
+    /* ── Empty state ─────────────────────────────────────────── */
+    .empty-row td {
+      text-align: center;
+      color: var(--muted);
+      padding: 36px 16px;
+      font-size: .84rem;
+    }
+
+    /* ── Footer ──────────────────────────────────────────────── */
+    footer {
+      margin-top: 36px;
+      text-align: center;
+      font-size: .72rem;
+      color: var(--muted);
+    }
+
+    /* ── Pulse dot ───────────────────────────────────────────── */
+    .live-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      background: var(--green);
+      border-radius: 50%;
+      margin-right: 6px;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: .4; transform: scale(.7); }
+    }
+
+    /* ── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 480px) {
+      .balance-value { font-size: 2rem; }
+      .grid-top { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🤖</div>
+      <div>
+        <h1>Revolut Bot <span>Dashboard</span></h1>
+        <div style="font-size:.75rem;color:var(--muted);">
+          <span class="live-dot"></span>Paper Trading · SOL/USD Trend Following
+        </div>
+      </div>
+    </div>
+    <div class="refresh-badge">
+      Auto-refresh <b>60 s</b> · {{ now_str }}
+    </div>
+  </header>
+
+  <!-- ── Top KPI grid ─────────────────────────────────────────── -->
+  <div class="grid-top">
+
+    <!-- Balance (spans 2 cols on wide screens) -->
+    <div class="card" style="grid-column: span 2;">
+      <div class="card-label">💰 Balance actual (USD)</div>
+      <div class="balance-value {{ 'up' if balance_up else 'down' }}">
+        ${{ "%.2f"|format(usd_balance) }}
+      </div>
+      <div class="balance-sub">
+        Valor total de portfolio:
+        <strong style="color:var(--cyan);">${{ "%.2f"|format(total_value) }}</strong>
+        &nbsp;
+        {% set delta = usd_balance - initial_balance %}
+        <span class="delta {{ 'up' if delta >= 0 else 'down' }}">
+          {{ '+' if delta >= 0 else '' }}{{ "%.2f"|format(delta) }} USD vs ${{ "%.0f"|format(initial_balance) }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Pair -->
+    <div class="card">
+      <div class="card-label">📊 Par activo</div>
+      <div style="margin-top:4px;"><span class="pair-badge">SOL / USD</span></div>
+      <div class="info-sub">Binance · SOLUSDT · 15m</div>
+    </div>
+
+    <!-- SOL Price -->
+    <div class="card">
+      <div class="card-label">⚡ Precio SOL</div>
+      {% if sol_price %}
+        <div class="info-value" style="color:var(--cyan);">${{ "%.2f"|format(sol_price) }}</div>
+      {% else %}
+        <div class="info-value" style="color:var(--muted);">—</div>
+      {% endif %}
+      <div class="info-sub">Último ciclo del engine</div>
+    </div>
+
+    <!-- Last Action -->
+    <div class="card">
+      <div class="card-label">🎯 Última acción</div>
+      <div style="margin-top:4px;">
+        <span class="action-badge {{ last_action }}">{{ last_action }}</span>
+      </div>
+      <div class="info-sub" style="margin-top:8px;">{{ last_action_time }}</div>
+    </div>
+
+  </div>
+
+  <!-- ── Holdings strip (shown only when holding SOL) ─────────── -->
+  {% if sol_qty > 0 %}
+  <div class="holdings-strip">
+    <div>
+      <div class="hstrip-label">Posición abierta</div>
+      <div class="hstrip-val" style="color:var(--green);">SOL/USD</div>
+    </div>
+    <div>
+      <div class="hstrip-label">Cantidad (SOL)</div>
+      <div class="hstrip-val">{{ "%.4f"|format(sol_qty) }}</div>
+    </div>
+    <div>
+      <div class="hstrip-label">Precio de entrada</div>
+      <div class="hstrip-val">${{ "%.2f"|format(sol_entry) }}</div>
+    </div>
+    {% if sol_price %}
+    <div>
+      <div class="hstrip-label">P&amp;L no realizado</div>
+      {% set pnl = (sol_price - sol_entry) * sol_qty %}
+      <div class="hstrip-val {{ 'profit-pos' if pnl >= 0 else 'profit-neg' }}">
+        {{ '+' if pnl >= 0 else '' }}${{ "%.2f"|format(pnl) }}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- ── Last 10 Trades ──────────────────────────────────────── -->
+  <div class="card-full">
+    <div class="card-full-header">
+      <h2>📋 Últimas operaciones</h2>
+      <span class="count-badge">{{ trades|length }} mostradas</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Hora</th>
+            <th>Tipo</th>
+            <th>SOL qty</th>
+            <th>Precio / Coste</th>
+            <th>Profit (USD)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if trades %}
+            {% for t in trades|reverse %}
+            <tr>
+              <td style="color:var(--muted);">{{ t.time }}</td>
+              <td><span class="pill {{ t.side }}">{{ t.side }}</span></td>
+              <td>{{ "%.4f"|format(t.qty) if t.qty else '—' }}</td>
+              <td>${{ "%.2f"|format(t.price) }}</td>
+              <td>
+                {% if t.profit is not none %}
+                  <span class="{{ 'profit-pos' if t.profit >= 0 else 'profit-neg' }}">
+                    {{ '+' if t.profit >= 0 else '' }}${{ "%.2f"|format(t.profit) }}
+                  </span>
+                {% else %}
+                  <span style="color:var(--muted);">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr class="empty-row">
+              <td colspan="5">No hay operaciones registradas todavía.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Cartera Real Revolut X ──────────────────────────────── -->
+  <div class="card-full" id="portfolio-card">
+    <div class="card-full-header">
+      <h2>💼 Cartera Real (Revolut X)</h2>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="live-badge">
+          <span class="live-badge-dot"></span>LIVE
+        </span>
+        <span class="count-badge" id="portfolio-fetched-at">cargando…</span>
+      </div>
+    </div>
+
+    <!-- Loading state -->
+    <div id="portfolio-loading">
+      <div class="spinner"></div>
+      Consultando Revolut X API…
+    </div>
+
+    <!-- Error state -->
+    <div id="portfolio-error">
+      <span id="portfolio-error-msg">⚠️ No disponible — la API de Revolut no respondió correctamente.</span>
+    </div>
+
+    <!-- Data table (hidden until loaded) -->
+    <div class="table-scroll" id="portfolio-table-wrap" style="display:none;">
+      <table id="portfolio-table">
+        <thead>
+          <tr>
+            <th>Moneda</th>
+            <th>Saldo total</th>
+            <th>Disponible</th>
+            <th>Precio (USD)</th>
+            <th>Valor (USD)</th>
+          </tr>
+        </thead>
+        <tbody id="portfolio-tbody"></tbody>
+        <tfoot id="portfolio-tfoot" style="display:none;">
+          <tr>
+            <td colspan="4" style="padding:12px 16px;text-align:right;font-size:.8rem;color:var(--muted);font-weight:600;letter-spacing:.5px;text-transform:uppercase;">
+              Total estimado
+            </td>
+            <td id="portfolio-total" style="padding:12px 16px;font-weight:700;color:var(--cyan);font-size:.95rem;"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    Revolut Bot · Paper Mode · Datos de <strong>state.json</strong> y <strong>trading_log.txt</strong> · Cartera real vía Revolut X API · Auto-refresh 60 s
+  </footer>
+
+</div>
+
+<!-- ── Portfolio fetch script ─────────────────────────────────── -->
+<script>
+(function () {
+  "use strict";
+
+  const loading    = document.getElementById("portfolio-loading");
+  const errorBox   = document.getElementById("portfolio-error");
+  const errorMsg   = document.getElementById("portfolio-error-msg");
+  const tableWrap  = document.getElementById("portfolio-table-wrap");
+  const tbody      = document.getElementById("portfolio-tbody");
+  const tfoot      = document.getElementById("portfolio-tfoot");
+  const totalCell  = document.getElementById("portfolio-total");
+  const fetchedAt  = document.getElementById("portfolio-fetched-at");
+
+  function fmt(n, dec) {
+    return Number(n).toLocaleString("es-ES", {
+      minimumFractionDigits: dec,
+      maximumFractionDigits: dec,
+    });
+  }
+
+  function showError(msg) {
+    loading.style.display  = "none";
+    tableWrap.style.display = "none";
+    errorMsg.textContent   = "⚠️ No disponible — " + (msg || "la API no respondió.");
+    errorBox.style.display = "block";
+  }
+
+  function renderTable(data) {
+    loading.style.display  = "none";
+    errorBox.style.display = "none";
+
+    const balances = data.balances || [];
+
+    if (balances.length === 0) {
+      showError("La cartera está vacía o no hay saldos que mostrar.");
+      return;
+    }
+
+    tbody.innerHTML = "";
+    balances.forEach(function (item) {
+      const tr = document.createElement("tr");
+
+      // Colour code: stable coins / fiat grey, crypto cyan
+      const isFiat = ["USD","EUR","GBP","USDT","USDC"].includes(item.currency);
+      const ccyColor = isFiat ? "var(--muted)" : "var(--cyan)";
+
+      tr.innerHTML = `
+        <td><span class="ccy-pill" style="color:${ccyColor};">${item.currency}</span></td>
+        <td>${fmt(item.balance, item.balance < 1 ? 6 : 4)}</td>
+        <td style="color:var(--muted);">${fmt(item.available, item.available < 1 ? 6 : 4)}</td>
+        <td style="color:var(--muted);">
+          ${item.price_usd > 0 ? "$" + fmt(item.price_usd, item.price_usd < 10 ? 4 : 2) : "—"}
+        </td>
+        <td style="font-weight:600;">
+          ${item.value_usd > 0 ? "$" + fmt(item.value_usd, 2) : "—"}
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    totalCell.textContent  = "$" + fmt(data.total_usd, 2);
+    tfoot.style.display    = "";
+    tableWrap.style.display = "";
+    fetchedAt.textContent  = data.fetched_at || "—";
+  }
+
+  function loadPortfolio() {
+    // Reset state
+    loading.style.display   = "flex";
+    errorBox.style.display  = "none";
+    tableWrap.style.display = "none";
+    fetchedAt.textContent   = "cargando…";
+
+    fetch("/api/portfolio")
+      .then(function (resp) {
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        return resp.json();
+      })
+      .then(function (data) {
+        if (!data.ok) {
+          // Application-level error returned by the Python route
+          showError(data.error || "error desconocido");
+        } else {
+          renderTable(data);
+        }
+      })
+      .catch(function (err) {
+        showError(err.message || "error de red");
+      });
+  }
+
+  // Initial load
+  loadPortfolio();
+
+  // Refresh every 60 s alongside the page meta-refresh
+  setInterval(loadPortfolio, 60000);
+})();
+</script>
+
+</body>
+</html>
